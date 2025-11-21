@@ -1,0 +1,290 @@
+<!--
+File: index.html
+Single-file responsive web app with Bento grid style for the second page.
+Replace SCRIPT_URL with your deployed Apps Script web app URL (see Code.gs and deployment instructions below).
+-->
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Absensi Bento - Login</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--accent:#06b6d4;--glass: rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    html,body,#app{height:100%;margin:0;background:linear-gradient(180deg,#071028 0%,#041025 100%);color:#e6eef8}
+    .center{display:flex;align-items:center;justify-content:center;height:100%}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(6px);padding:28px;border-radius:14px;box-shadow:0 6px 30px rgba(2,6,23,0.7);width:100%;max-width:960px}
+
+    /* Login */
+    .login-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .brand{padding:10px}
+    h1{margin:0 0 8px 0;font-size:20px}
+    p.lead{margin:0;color:var(--muted)}
+    label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+    input[type=text],input[type=password],input[type=date],select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    button.primary{margin-top:16px;background:linear-gradient(90deg,var(--accent),#7c3aed);border:none;color:#042027;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* Main page layout */
+    .topbar{display:flex;align-items:center;justify-content:space-between}
+    .user-badge{display:flex;gap:12px;align-items:center}
+    .bento-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+    .bento-item{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;min-height:90px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+    .bento-item.small{min-height:60px}
+    .bento-item h3{margin:0;font-size:14px}
+    .bento-item p{margin:6px 0 0 0;color:var(--muted);font-size:12px}
+
+    /* Form area */
+    .form-stack{display:flex;flex-direction:column;gap:10px}
+    .radios{display:flex;gap:8px;flex-wrap:wrap}
+    .radios label{background:var(--glass);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .radios input{display:none}
+    .radios input:checked + span{outline:2px solid rgba(6,182,212,0.12);box-shadow:0 4px 18px rgba(6,182,212,0.06)}
+
+    /* table */
+    .table-wrap{margin-top:18px;overflow:auto;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:10px;border-radius:12px}
+    table{width:100%;border-collapse:collapse;color:#eaf6ff}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px}
+
+    /* responsive */
+    @media(max-width:900px){
+      .login-grid{grid-template-columns:1fr}
+      .bento-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:480px){
+      .bento-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="center">
+    <div class="card" id="card">
+      <!-- LOGIN SCREEN -->
+      <div id="loginScreen">
+        <div class="login-grid">
+          <div class="brand">
+            <h1>Absensi Bento</h1>
+            <p class="lead">Silakan login untuk melanjutkan.</p>
+            <p class="muted">Gunakan username dan password yang diberikan.</p>
+          </div>
+          <div>
+            <label>Username</label>
+            <input id="username" type="text" placeholder="username">
+            <label>Password</label>
+            <input id="password" type="password" placeholder="password">
+            <button class="primary" id="loginBtn">Masuk</button>
+            <p class="muted">Contoh: username: <strong>agustina</strong>  password: <strong>agustina</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN APP -->
+      <div id="mainApp" style="display:none;">
+        <div class="topbar">
+          <div>
+            <h2>Absen Siswa</h2>
+            <p class="muted">Isi data lalu tekan Konfirmasi.</p>
+          </div>
+          <div class="user-badge">
+            <div class="muted">Tersambung sebagai <strong id="userLabel">-</strong></div>
+            <button id="logoutBtn" class="primary" style="background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:8px;border-radius:8px">Logout</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="form-stack">
+          <input id="nama" type="text" placeholder="Nama Siswa" value="Nama Siswa">
+          <input id="kelas" type="text" placeholder="Kelas" value="Kelas">
+          <input id="tanggal" type="date" placeholder="Tanggal">
+
+          <div>
+            <label class="muted">Keterangan</label>
+            <div class="radios">
+              <label><input type="radio" name="ket" value="hadir" checked><span>hadir</span></label>
+              <label><input type="radio" name="ket" value="sakit"><span>sakit</span></label>
+              <label><input type="radio" name="ket" value="izin"><span>izin</span></label>
+              <label><input type="radio" name="ket" value="alpa"><span>alpa</span></label>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center">
+            <button id="confirmBtn" class="primary">Konfirmasi</button>
+            <div class="muted">Pastikan koneksi internet aktif.</div>
+          </div>
+        </div>
+
+        <!-- Bento grid (second page style) -->
+        <div class="bento-grid" id="bento">
+          <div class="bento-item"><h3>Input</h3><p>Masukkan data absensi</p></div>
+          <div class="bento-item small"><h3>Riwayat</h3><p>Tabel rekaman</p></div>
+          <div class="bento-item"><h3>Total Hari</h3><p id="totalDays">-</p></div>
+          <div class="bento-item"><h3>Hadir</h3><p id="countHadir">-</p></div>
+          <div class="bento-item"><h3>Sakit</h3><p id="countSakit">-</p></div>
+          <div class="bento-item"><h3>Izin</h3><p id="countIzin">-</p></div>
+          <div class="bento-item"><h3>Alpa</h3><p id="countAlpa">-</p></div>
+          <div class="bento-item small"><h3>Status</h3><p id="lastStatus">-</p></div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="historyTable">
+            <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Tanggal</th><th>Keterangan</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// ================== CONFIG ==================
+// Ganti SCRIPT_URL dengan URL Web App yang Anda dapatkan dari Google Apps Script deployment.
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxMwZ1Xc7fcKRVvXFOawhBsSRlaOpezS2Hp9etPrbv5iX1I15AUupznDh42PnWsW7X3/exec';
+// ============================================
+
+const loginBtn = document.getElementById('loginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginScreen = document.getElementById('loginScreen');
+const mainApp = document.getElementById('mainApp');
+const userLabel = document.getElementById('userLabel');
+
+loginBtn.addEventListener('click', ()=>{
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  if(u==='agustina' && p==='agustina'){
+    userLabel.textContent = u;
+    loginScreen.style.display = 'none';
+    mainApp.style.display = 'block';
+    fetchHistory();
+  } else {
+    alert('Username atau password salah.');
+  }
+});
+
+logoutBtn.addEventListener('click', ()=>{
+  loginScreen.style.display = 'block';
+  mainApp.style.display = 'none';
+});
+
+// Submit attendance
+document.getElementById('confirmBtn').addEventListener('click', async ()=>{
+  const nama = document.getElementById('nama').value.trim();
+  const kelas = document.getElementById('kelas').value.trim();
+  const tanggal = document.getElementById('tanggal').value;
+  const ket = document.querySelector('input[name="ket"]:checked').value;
+  if(!nama || !kelas || !tanggal){ alert('Isi semua field (Nama, Kelas, Tanggal).'); return; }
+
+  const payload = {nama,kelas,tanggal,keterangan:ket};
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method:'POST',
+      mode:'cors',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(data && data.result==='success'){
+      alert('Tersimpan.');
+      fetchHistory();
+    } else {
+      alert('Gagal menyimpan: '+(data.message||'response tidak valid'));
+    }
+  } catch(e){
+    alert('Error mengirim data: '+e.message);
+  }
+});
+
+// Fetch history
+async function fetchHistory(){
+  if(!SCRIPT_URL || SCRIPT_URL.includes('REPLACE_WITH')){ console.warn('Ganti SCRIPT_URL di file dengan URL web app Apps Script Anda.'); }
+  try{
+    const res = await fetch(SCRIPT_URL + '?action=get');
+    const json = await res.json();
+    populateTable(json.records || []);
+  } catch(e){
+    console.error(e);
+    // show empty state
+    populateTable([]);
+  }
+}
+
+function populateTable(records){
+  const tbody = document.querySelector('#historyTable tbody');
+  tbody.innerHTML = '';
+  let cH=0,cS=0,cI=0,cA=0;
+  records.forEach((r,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.kelas)}</td><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.keterangan)}</td>`;
+    tbody.appendChild(tr);
+    if(r.keterangan==='hadir') cH++; else if(r.keterangan==='sakit') cS++; else if(r.keterangan==='izin') cI++; else if(r.keterangan==='alpa') cA++;
+  });
+  document.getElementById('totalDays').textContent = records.length;
+  document.getElementById('countHadir').textContent = cH;
+  document.getElementById('countSakit').textContent = cS;
+  document.getElementById('countIzin').textContent = cI;
+  document.getElementById('countAlpa').textContent = cA;
+  document.getElementById('lastStatus').textContent = records.length? records[0].keterangan : '-';
+}
+
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+</script>
+
+<!--
+================= Google Apps Script (Code.gs) =================
+Copy this script into a new Google Apps Script project (Extensions -> Apps Script) and deploy as Web app.
+Replace SHEET_NAME if your sheet name is different.
+Make sure to give permission to access the spreadsheet.
+================================================================
+-->
+
+<!--
+// Code.gs
+const SPREADSHEET_ID = '1hALVX9LzzKhAxEGmiqnNyOOQFqluR5j0bcBGrSe6k2M';
+const SHEET_NAME = 'Sheet1';
+
+function doGet(e){
+  try{
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sh = ss.getSheetByName(SHEET_NAME);
+    const values = sh.getDataRange().getValues();
+    // assume header in row 1
+    const headers = values.shift().map(h => String(h).toLowerCase());
+    const records = values.reverse().map(row => {
+      const obj = {};
+      headers.forEach((h,i)=>obj[h]=row[i]);
+      return obj;
+    });
+    const output = ContentService.createTextOutput(JSON.stringify({records})).setMimeType(ContentService.MimeType.JSON);
+    output.setHeader('Access-Control-Allow-Origin','*');
+    return output;
+  } catch(err){
+    const output = ContentService.createTextOutput(JSON.stringify({error:err.message})).setMimeType(ContentService.MimeType.JSON);
+    output.setHeader('Access-Control-Allow-Origin','*');
+    return output;
+  }
+}
+
+function doPost(e){
+  try{
+    const body = e.postData && e.postData.type === 'application/json' ? JSON.parse(e.postData.contents) : e.parameter;
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sh = ss.getSheetByName(SHEET_NAME);
+    // Expecting columns: NAMA SISWA | KELAS | TANGGAL | KETERANGAN
+    const row = [body.nama, body.kelas, body.tanggal, body.keterangan];
+    sh.appendRow(row);
+    const output = ContentService.createTextOutput(JSON.stringify({result:'success'})).setMimeType(ContentService.MimeType.JSON);
+    output.setHeader('Access-Control-Allow-Origin','*');
+    return output;
+  } catch(err){
+    const output = ContentService.createTextOutput(JSON.stringify({result:'error', message:err.message})).setMimeType(ContentService.MimeType.JSON);
+    output.setHeader('Access-Control-Allow-Origin','*');
+    return output;
+  }
+}
+-->
+
+</body>
+</html>
